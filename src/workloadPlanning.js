@@ -161,7 +161,7 @@ function audit(r){
  return {total,organic,partner,missing,badSplit:!missing&&Math.abs(total-organic-partner)>.02,
   badSource:r.reported!=null&&Math.abs(total-number(r.reported))>.02};
 }
-export function mountWorkloadPlanning(doc,{simulation=false}={}){
+export function mountWorkloadPlanning(doc,{simulation=false,sharedOffice=false}={}){
  if(!doc||doc.getElementById("mkpPlanningOpen"))return;
  const win=doc.defaultView,base=excel2026(doc),key=y=>(simulation?"mkp-simulasi-v1:":"")+PREFIX+y;
  const state={year:2027,items:[],names:{},assignments:{},structureStatus:"draft",approvedAt:"",capacity:1650,search:""};
@@ -176,7 +176,7 @@ export function mountWorkloadPlanning(doc,{simulation=false}={}){
  function persist(){state.structureStatus="draft";state.approvedAt="";store();refreshDashboard();}
  const userRole=()=>win.__mpPreviewSessionState?.()?.role||"pegawai";
  const canEdit=()=>userRole()==="admin";
- const isHead=()=>userRole()==="kepala";
+ const isHead=()=>userRole()==="kepala"||(sharedOffice&&canEdit());
  const style=doc.createElement("style");
  style.textContent=[
  "#mkpPlanningOpen{padding:8px 12px!important;border-radius:9px!important;border:1px solid #9fc9e3!important;background:#e4f4ff!important;color:#125688!important;font-weight:850!important;cursor:pointer!important}",
@@ -261,7 +261,7 @@ export function mountWorkloadPlanning(doc,{simulation=false}={}){
  ].join("");
  inventoryPage.append(dialog);
  trigger.remove();
- scenarioPage.innerHTML='<section id="mkpScenarioContent"><header><div><small>TAHAP 2 · SEBELUM PENETAPAN STRUKTUR</small><h2>Pemetaan &amp; Skenario Tim</h2><small>Gabung atau pisahkan kelompok fungsi untuk membandingkan kebutuhan SDM.</small></div></header><div class="scenario-body"><div class="scenario-toolbar"><label>Jam Efektif per Pegawai/Tahun <input id="mkpScenarioCapacity" type="number" min="1" value="1650"></label><button type="button" id="mkpScenarioToInventory">Lihat Inventarisasi</button><button type="button" id="mkpScenarioApprove">Tetapkan Struktur (Kepala BPS)</button><button type="button" id="mkpScenarioSync">Terapkan Uraian ke Input Alokasi</button></div><div id="mkpScenarioStatus" class="scenario-status" style="padding:10px 13px;margin-bottom:12px;background:#edf6fd;border:1px solid #d1e2ee;border-radius:9px"></div><div id="mkpScenarioTables"></div></div></section>';
+ scenarioPage.innerHTML='<section id="mkpScenarioContent"><header><div><small>TAHAP 2 · SEBELUM PENETAPAN STRUKTUR</small><h2>Pemetaan &amp; Skenario Tim</h2><small>Gabung atau pisahkan kelompok fungsi untuk membandingkan kebutuhan SDM.</small></div></header><div class="scenario-body"><div class="scenario-toolbar"><label>Jam Efektif per Pegawai/Tahun <input id="mkpScenarioCapacity" type="number" min="1" value="1650"></label><button type="button" id="mkpScenarioToInventory">Lihat Inventarisasi</button><button type="button" id="mkpScenarioApprove">Tetapkan Struktur</button><button type="button" id="mkpScenarioSync">Terapkan Uraian ke Input Alokasi</button></div><div id="mkpScenarioStatus" class="scenario-status" style="padding:10px 13px;margin-bottom:12px;background:#edf6fd;border:1px solid #d1e2ee;border-radius:9px"></div><div id="mkpScenarioTables"></div></div></section>';
  const body=dialog.querySelector("main"),headings=[...body.querySelectorAll("h3")];
  const start=headings.find(x=>x.textContent.startsWith("1. Kelompok Fungsi"));
  const stop=headings.find(x=>x.textContent.startsWith("Inventarisasi Kegiatan"));
@@ -290,7 +290,7 @@ export function mountWorkloadPlanning(doc,{simulation=false}={}){
    '<article><small>Jam Organik</small><strong>'+fmt(organic)+' Jam-Orang</strong></article>'+
    '<article><small>Jam Mitra</small><strong>'+fmt(partner)+' Jam-Orang</strong></article>'+
    '<article><small>Perlu Rekonsiliasi</small><strong>'+fmt(pending)+' Uraian</strong></article></div>'+
-   '<p style="font-size:12px;color:#54718a;margin:10px 0 0">'+(state.structureStatus==="approved"?'Skenario struktur telah disetujui secara lokal; belum tersinkron antarpengguna.':'Skenario struktur belum disetujui.')+
+   '<p style="font-size:12px;color:#54718a;margin:10px 0 0">'+(state.structureStatus==="approved"?'Skenario struktur telah ditetapkan.':'Skenario struktur belum disetujui.')+
    ' Perhitungan beban kantor mencakup pekerjaan yang dilaksanakan Organik maupun Mitra. Alokasi individu hanya menghitung jam pegawai kantor.</p>';
  }
 
@@ -332,7 +332,7 @@ export function mountWorkloadPlanning(doc,{simulation=false}={}){
   el("mkpPlanRows").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editRow(b.dataset.edit)));
   el("mkpPlanYear").value=String(state.year);el("mkpPlanCapacity").value=String(state.capacity);el("mkpScenarioCapacity").value=String(state.capacity);
   el("mkpScenarioStatus").textContent=state.structureStatus==="approved"?
-   "Struktur disetujui dalam draf lokal pada "+(state.approvedAt?new Date(state.approvedAt).toLocaleString("id-ID"):"-")+". Lanjutkan penetapan ketua, anggota, dan KRO. Belum tersinkron antarpengguna.":
+   "Struktur ditetapkan pada "+(state.approvedAt?new Date(state.approvedAt).toLocaleString("id-ID"):"-")+". Lanjutkan penetapan ketua, anggota, dan KRO. Periksa indikator sinkronisasi di bagian atas.":
    "Skenario masih berupa draf. Pastikan Total Jam = Jam Organik + Jam Mitra dan seluruh selisih sumber selesai diperiksa.";
   el("mkpScenarioApprove").disabled=!isHead()||state.year===2026||!state.items.length;
   el("mkpScenarioSync").disabled=!canEdit()||state.structureStatus!=="approved";
@@ -378,7 +378,7 @@ export function mountWorkloadPlanning(doc,{simulation=false}={}){
  el("mkpScenarioCapacity").addEventListener("change",e=>{if(!canEdit())return;state.capacity=Math.max(1,number(e.target.value));persist();render();});
 
  el("mkpScenarioApprove").addEventListener("click",()=>{
-  if(!isHead())return note("Penetapan struktur hanya dapat dilakukan Kepala BPS.",true);
+  if(!isHead())return note("Penetapan struktur hanya dapat dilakukan pengelola.",true);
   if(!state.items.length)return note("Lengkapi inventarisasi sebelum menetapkan struktur.",true);
   const invalid=state.items.filter(r=>{const a=audit(r);return a.missing||a.badSplit||a.badSource||!r.description||!r.activity||number(r.standard)<=0;});
   if(invalid.length){el("mkpScenarioStatus").textContent="Belum dapat disetujui. "+invalid.length+" uraian masih perlu rekonsiliasi Total Jam, Organik/Mitra, atau identitas kegiatan.";return}
@@ -387,11 +387,11 @@ export function mountWorkloadPlanning(doc,{simulation=false}={}){
   const result=win.__mpPlanningApplyStructure?.(names,state.year);
   if(!result?.ok){el("mkpScenarioStatus").textContent=result?.error||"Fungsi penerapan struktur belum tersedia.";return}
   state.structureStatus="approved";state.approvedAt=new Date().toISOString();store();render();
-  el("mkpScenarioStatus").textContent="Struktur diterapkan dalam draf lokal: "+result.count+" tim ("+result.created+" baru, "+result.deactivated+" nonaktif). Lanjutkan Penetapan Tim dan Pembagian KRO.";
+  el("mkpScenarioStatus").textContent="Struktur diterapkan: "+result.count+" tim ("+result.created+" baru, "+result.deactivated+" nonaktif). Lanjutkan Penetapan Tim dan Pembagian KRO.";
  });
  el("mkpScenarioSync").addEventListener("click",()=>{
   if(!canEdit())return note("Hanya Admin yang dapat meneruskan kegiatan ke Input Alokasi.",true);
-  if(state.structureStatus!=="approved")return note("Skenario struktur tim harus ditetapkan oleh Kepala BPS terlebih dahulu.",true);
+  if(state.structureStatus!=="approved")return note("Skenario struktur tim harus ditetapkan terlebih dahulu.",true);
   if(!win.confirm("Teruskan rincian inventarisasi "+state.year+" ke Input Alokasi? Aktivitas identik tidak akan digandakan. Jam individu tetap harus dialokasikan terpisah."))return;
   const rows=state.items.map(r=>({...r,proposedTeam:(state.assignments[r.id]||state.names[r.group]||r.group||"").trim()}));
   const result=win.__mpPlanningSyncActivities?.(rows,state.year);

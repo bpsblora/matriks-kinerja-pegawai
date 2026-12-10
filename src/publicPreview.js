@@ -13,6 +13,9 @@ import {
  watchSparkRoleRevocation
 } from "./sparkRoleAuth.js";
 import "./adminAccess.css";
+import {openSharedOffice,bindSharedOffice,sharedPrototype} from "./sharedOffice.js";
+const sharedOffice=import.meta.env.VITE_SHARED_OFFICE_ADMIN==="true";
+let officeSession=null;
 
 // GitHub Pages loads the Excel 2026 reference with browser-local changes.
 // Google BPS Blora stays the viewer identity. Role credentials are checked by
@@ -34,7 +37,7 @@ const allowedDomains=(import.meta.env.VITE_ALLOWED_GOOGLE_DOMAINS||"bps.go.id").
 const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let runId=0,protoCache=null,loading=null,initial=true;
 const simulationModeKey="mkp-simulation-mode";
-let simulationMode=sessionStorage.getItem(simulationModeKey)==="1";
+let simulationMode=!sharedOffice&&sessionStorage.getItem(simulationModeKey)==="1";
 let stopFrameSession=()=>{};
 const safe=value=>String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 root.innerHTML=`
@@ -601,10 +604,16 @@ function switchSimulation(nextMode){
 async function openPrototype(user,run){
  try{
    const source=await loadPrototype();
-   const html=addAuthenticatedHeader(simulationMode?simulationMarkup(source):source,user);
+   let html=addAuthenticatedHeader(simulationMode?simulationMarkup(source):source,user);
+   if(sharedOffice){
+    if(!officeSession)officeSession=await openSharedOffice(user,approvedUid);
+    if(run!==runId){officeSession?.close();officeSession=null;return;}
+    html=sharedPrototype(html);
+   }
    if(run!==runId)return;
    const frame=$("mpFrame");
-   frame.onload=()=>{bindAuthenticatedSession(frame);mountWorkloadPlanning(frame.contentDocument,{simulation:simulationMode});};
+   if(sharedOffice){frame.onload=()=>{bindSharedOffice(frame,officeSession,()=>signOut(auth));mountWorkloadPlanning(frame.contentDocument,{simulation:false,sharedOffice:true});};}
+   else frame.onload=()=>{bindAuthenticatedSession(frame);mountWorkloadPlanning(frame.contentDocument,{simulation:simulationMode});};
    frame.srcdoc=html;
    $("mpEntry").hidden=true;$("mpView").hidden=false;
  }catch(err){
@@ -629,6 +638,7 @@ onAuthStateChanged(auth,async user=>{
  const run=++runId;
  if(!user){
    stopFrameSession();
+   officeSession?.close();officeSession=null;
    $("mpView").hidden=true;$("mpFrame").removeAttribute("srcdoc");
    $("mpEntry").hidden=false;
    if(initial)initial=false;
@@ -641,7 +651,7 @@ onAuthStateChanged(auth,async user=>{
    const email=(user.email||"").toLowerCase();
    const matchesDomain=allowedDomains.some(domain=>email.endsWith("@"+domain));
    const isExplicitViewer=!!approvedUid&&user.uid===approvedUid;
-   if(token.signInProvider!=="google.com"||token.claims.email_verified!==true||!(matchesDomain||isExplicitViewer)){
+   if(token.signInProvider!=="google.com"||token.claims.email_verified!==true||!(sharedOffice?isExplicitViewer:(matchesDomain||isExplicitViewer))){
      await signOut(auth);
      $("mpError").textContent="Gunakan akun Google BPS yang diizinkan.";
      revealWelcome();return;
