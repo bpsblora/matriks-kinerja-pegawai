@@ -185,6 +185,62 @@ const wording=[
   [
     "Periksa pilihan KRO lalu ajukan kembali untuk persetujuan Admin.",
     "Periksa pilihan KRO lalu simpan perubahan."
+  ],
+  [
+    "Menunggu peninjauan dan persetujuan Kepala BPS.",
+    "Periksa dan tetapkan langsung melalui Admin."
+  ],
+  [
+    "Menunggu Kepala BPS",
+    "Perlu Penetapan Admin"
+  ],
+  [
+    "peninjauan Kepala BPS",
+    "penetapan Admin"
+  ],
+  [
+    "ditinjau Kepala BPS",
+    "ditetapkan Admin"
+  ],
+  [
+    "persetujuan Kepala BPS",
+    "penetapan Admin"
+  ],
+  [
+    "dikembalikan Kepala BPS",
+    "perlu diperbaiki"
+  ],
+  [
+    "setelah Kepala BPS menetapkan",
+    "setelah Admin menetapkan"
+  ],
+  [
+    "Ketua tim sedang menyiapkan draf.",
+    "Admin sedang menyiapkan draf."
+  ],
+  [
+    "Ketua Tim menetapkan susunan tim masing-masing",
+    "Admin menetapkan susunan setiap tim"
+  ],
+  [
+    "Susunan tim telah disetujui.",
+    "Susunan tim telah ditetapkan."
+  ],
+  [
+    "Susunan tim telah diajukan.",
+    "Susunan tim belum ditetapkan."
+  ],
+  [
+    "telah diterima dalam draf lokal.",
+    "sudah disimpan sebagai draf."
+  ],
+  [
+    "Tunggu persetujuan Admin.",
+    "Tetapkan langsung melalui Admin."
+  ],
+  [
+    "sedang menunggu penetapan Admin",
+    "masih perlu penetapan Admin"
   ]
 ];
 export function applyOfficeWorkflow(html){

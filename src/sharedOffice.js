@@ -32,7 +32,7 @@ export async function openSharedOffice(user,uid){
  async function flush(){
   if(closed||working||error||!dirty.size)return;
   working=true;publish();
-  const jobs=[...dirty],changeId=randomId();
+  const jobs=[...dirty],changeId=randomId(),versions=new Map(jobs.map(([key])=>[key,seen.get(key)]));
   try{
    if(jobs.length>450)throw Error("Terlalu banyak perubahan dalam satu penyimpanan.");
    const results=await runTransaction(db,async tx=>{
@@ -48,6 +48,8 @@ export async function openSharedOffice(user,uid){
     return values;
    });
    for(const {key,job,value} of results){
+    // A transaction may resolve before its listener echo. Do not overwrite a newer snapshot.
+    if(seen.get(key)===versions.get(key)||seen.get(key)===changeId)remote.set(key,value);
     if(dirty.get(key)===job){dirty.delete(key);visible.set(key,value);if(value!==job.value)changed=true;}
     else {dirty.get(key).base=job.value;if(value!==job.value)changed=true;}
    }
@@ -75,7 +77,7 @@ export async function openSharedOffice(user,uid){
    const prior=remote.get(key)??null;remote.set(key,v);
    if(seen.get(key)===version&&prior===v)continue;
    seen.set(key,version);
-   if(row.sessionId===sessionId)continue;
+   if(row.sessionId===sessionId){if(!dirty.has(key)&&v!==(visible.get(key)??null))changed=true;continue;}
    if(prior===v)continue;
    if(v!==(visible.get(key)??null))changed=true;
    const group=version==="legacy"?key:version;
@@ -106,7 +108,7 @@ export function bindSharedOffice(frame,session,logout){
  const pc=d.createElement("button");pc.type="button";pc.textContent=session.deviceName();pc.title="Ubah nama PC/laptop ini";header.append(pc);
  pc.onclick=()=>{const name=w.prompt("Nama PC/laptop untuk notifikasi perubahan:",session.deviceName());if(name&&session.rename(name))pc.textContent=session.deviceName();};
  const info=d.createElement("span");info.setAttribute("role","status");header.append(info);
- const update=d.createElement("button");update.type="button";update.textContent="↻ Muat Data Baru";update.hidden=true;header.append(update);
+ const update=d.createElement("button");update.id="mpSharedRefresh";update.type="button";update.textContent="↻ Muat Data Baru";update.hidden=true;header.append(update);
  const backup=d.createElement("button");backup.type="button";backup.textContent="Unduh draf";backup.hidden=true;header.append(backup);
  backup.onclick=()=>session.download();
  let pendingRefresh=false;
@@ -126,7 +128,7 @@ export function bindSharedOffice(frame,session,logout){
   info.style.color=s.error?"#b91c1c":s.pending||s.changed?"#b45309":"#15803d";
   update.hidden=!s.changed||!!s.error;update.disabled=!!s.pending;backup.hidden=!s.error;
   if(s.error)makeDeviceNotice({deviceName:"Sinkronisasi terhenti",keys:[],at:null,error:s.error},false,()=>session.download());
-  for(const event of s.events)makeDeviceNotice(event,true,()=>apply(true));
+  for(const event of s.events)makeDeviceNotice(event,true,()=>{if(frame.contentDocument===d)apply(true);else frame.contentDocument?.getElementById("mpSharedRefresh")?.click();});
   if(s.changed&&!s.pending&&!s.error)queueMicrotask(()=>apply(false));
  });
  const timer=w.setInterval(()=>{if(frame.contentDocument===d)apply(false);else w.clearInterval(timer);},1500);
