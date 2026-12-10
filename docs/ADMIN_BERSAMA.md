@@ -1,0 +1,5 @@
+# Admin bersama — tahap awal
+
+Login Google kantor terdaftar menjadi Admin tunggal; login peran tambahan tidak ditampilkan. Firestore officeMatrixV1 menyimpan per kelompok data/tahun dengan transaksi dan deteksi konflik. Snapshot memberitahu perangkat lain untuk memuat perubahan terbaru sebelum mengedit. Pilihan tahun tetap lokal per tab. Data lama browser tidak dimigrasi otomatis; ekspor dan rekonsiliasi dahulu. Maksimum 800 KB per dokumen; pemecahan per record masih diperlukan untuk skala besar.
+
+Aktifkan hanya setelah emulator dan dua-browser test: node --test scripts/shared-office.test.mjs; npm install; npm run build. Operator Firebase perlu publish firestore.shared-office.rules dengan firebase.shared-office.json. Jangan timpa Rules ini dengan rules lama. Set VITE_SHARED_OFFICE_ADMIN=true setelah siap; default false untuk menjaga situs lama tetap berfungsi. Tidak perlu Cloud Functions. Uji seluruh penetapan, impor, pergantian tahun, konflik, dan pemulihan draf. Data asli hanya setelah izin pengelola. Audit hanya mengenali UID kantor. Jangan berbagi sandi akun pemilik infrastruktur di luar petugas berwenang.

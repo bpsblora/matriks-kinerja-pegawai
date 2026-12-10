@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function officeAdmin() {
+   return request.auth != null
+    && request.auth.uid == 'AYyTDvPFAWdyjD9WRADKwIRP4in2'
+    && request.auth.token.firebase.sign_in_provider == 'google.com'
+    && request.auth.token.email_verified == true;
+  }
+  function validKey(key) {
+   return key.matches('^(bps-blora-matriks-year-catalog-v14|bps-blora-matriks-pegawai-2026-prototype-v13|bps-blora-pegawai-master-v20|bps-blora-(matriks-pegawai-annual-v14|year-setup-v17|v19-team-store|kro-master-v23|pegawai-master-v20|v18-roster|workload-planning-v1)-20[0-9]{2})$');
+  }
+  match /officeMatrixV1/{key} {
+   allow read: if officeAdmin();
+   allow create, update: if officeAdmin() && validKey(key)
+    && request.resource.data.keys().hasOnly(['value','updatedAt','updatedBy'])
+    && request.resource.data.keys().hasAll(['value','updatedAt','updatedBy'])
+    && (request.resource.data.value == null || (request.resource.data.value is string && request.resource.data.value.size() <= 800000))
+    && request.resource.data.updatedAt == request.time
+    && request.resource.data.updatedBy == request.auth.uid;
+   allow delete: if false;
+  }
+  match /{document=**} { allow read, write: if false; }
+ }
+}

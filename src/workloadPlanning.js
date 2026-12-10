@@ -161,7 +161,7 @@ function audit(r){
  return {total,organic,partner,missing,badSplit:!missing&&Math.abs(total-organic-partner)>.02,
   badSource:r.reported!=null&&Math.abs(total-number(r.reported))>.02};
 }
-export function mountWorkloadPlanning(doc,{simulation=false}={}){
+export function mountWorkloadPlanning(doc,{simulation=false,sharedOffice=false}={}){
  if(!doc||doc.getElementById("mkpPlanningOpen"))return;
  const win=doc.defaultView,base=excel2026(doc),key=y=>(simulation?"mkp-simulasi-v1:":"")+PREFIX+y;
  const state={year:2027,items:[],names:{},assignments:{},structureStatus:"draft",approvedAt:"",capacity:1650,search:""};
@@ -176,7 +176,7 @@ export function mountWorkloadPlanning(doc,{simulation=false}={}){
  function persist(){state.structureStatus="draft";state.approvedAt="";store();refreshDashboard();}
  const userRole=()=>win.__mpPreviewSessionState?.()?.role||"pegawai";
  const canEdit=()=>userRole()==="admin";
- const isHead=()=>userRole()==="kepala";
+ const isHead=()=>userRole()==="kepala"||(sharedOffice&&canEdit());
  const style=doc.createElement("style");
  style.textContent=[
  "#mkpPlanningOpen{padding:8px 12px!important;border-radius:9px!important;border:1px solid #9fc9e3!important;background:#e4f4ff!important;color:#125688!important;font-weight:850!important;cursor:pointer!important}",
